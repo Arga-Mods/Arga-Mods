@@ -1,0 +1,82 @@
+{
+  "user": "Arga-Mods",
+  "wordmark": [
+    "ARGA",
+    "MODS"
+  ],
+  "tagline": "Modules & German translations for Foundry Virtual Tabletop",
+  "exclude": [
+    "Arga-Mods",
+    ".github",
+    "arga-mods.github.io"
+  ],
+  "groups": [
+    {
+      "id": "agnostic",
+      "label": "Modules",
+      "accent": "brass",
+      "default": true,
+      "intro": "",
+      "qualifier": "System-agnostic",
+      "short": "System-agnostic"
+    },
+    {
+      "id": "swade",
+      "label": "Modules",
+      "accent": "ember",
+      "priority": 1,
+      "systems": [
+        "swade"
+      ],
+      "topics": [
+        "swade",
+        "savage-worlds"
+      ],
+      "intro": "",
+      "qualifier": "Savage Worlds",
+      "short": "Savage Worlds",
+      "highlight": [
+        "SWADE"
+      ]
+    },
+    {
+      "id": "translations",
+      "label": "Deutsche Übersetzungen",
+      "accent": "teal",
+      "topics": [
+        "translation",
+        "babele",
+        "german"
+      ],
+      "name_patterns": [
+        "translation",
+        "-german"
+      ],
+      "intro": "Deutsche Übersetzungen für <b>Savage Worlds</b> in Foundry VTT – ein Fan-Projekt unter der Savage-Worlds-Fan-Lizenz. Die deutschen Regeltexte stammen von Ulisses Spiele und werden mit ausdrücklicher Genehmigung des Verlags verwendet. Umgesetzt mit Babele; die kostenpflichtigen englischen Originalmodule müssen jeweils installiert sein.",
+      "priority": 2,
+      "qualifier": "Savage Worlds",
+      "short": "Übersetzungen"
+    }
+  ],
+  "footer": "<b>Installing</b> – in Foundry VTT open <em>Add-on Modules → Install Module</em> and search for the module name, or paste the manifest URL from the module's page.",
+  "signoff": "Enjoy — Arga",
+  "overrides": {
+    "argas-swade-translation-german": {
+      "order": 1,
+      "title": "SWADE Core Rules",
+      "description": "Deutsche Übersetzung der SWADE Core Rules via Babele. Fan-Projekt mit Genehmigung von Ulisses Spiele.",
+      "system": "SWADE · TRANSLATION"
+    },
+    "argas-swade-scifi-companion-german": {
+      "order": 2,
+      "description": "Deutsche Übersetzung des SWADE Science Fiction Companion via Babele. Fan-Projekt mit Genehmigung von Ulisses Spiele.",
+      "system": "SWADE · TRANSLATION"
+    },
+    "argas-dice-roller": {
+      "system": "ANY SYSTEM · SWADE EXTRAS",
+      "also_in": {
+        "swade": {}
+      }
+    }
+  }
+}
