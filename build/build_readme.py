@@ -386,6 +386,24 @@ def prose(markup, theme, signoff=None, rule=False):
     return svg(BANNER_W, y + 6, "".join(out), html.unescape(plain))
 
 
+MORE_W, MORE_H = 560, 68
+
+
+def more_button(label, theme):
+    """Knopf für die READMEs der einzelnen Module; führt zur Profilseite."""
+    c = THEMES[theme]
+    w, h = MORE_W - 8, MORE_H - 8
+    target = f'GITHUB.COM/{CONFIG["user"].upper()}'
+    out = [f'<rect x="4" y="4" width="{w}" height="{h}" rx="13" fill="{c["ink"]}"/>',
+           f'<circle cx="34" cy="{4 + h / 2}" r="7.5" fill="{c["ember"]}"/>',
+           f'<path fill="{c["card"]}" d="{DISPLAY.path(label.upper(), 31, 54, 4 + h / 2 + 11.5, 1.3)}"/>']
+    ax, ay = 4 + w - 28, 4 + h / 2
+    out.append(f'<path d="M{ax - 18} {ay}h18M{ax - 7.5} {ay - 7.5}l7.5 7.5-7.5 7.5" fill="none" stroke="{c["ember"]}" '
+               f'stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>')
+    out.append(f'<path fill="{c["card"]}" fill-opacity=".72" d="{MONO.path(target, 10.5, ax - 34, ay + 4, 1.3, "end")}"/>')
+    return svg(MORE_W, MORE_H, "".join(out), label)
+
+
 def members_of(modules, group):
     """Module der Gruppe; ein Modul kann zusätzlich in weiteren Gruppen stehen und dort eigene Angaben tragen."""
     found = []
@@ -417,6 +435,10 @@ def main():
     avatar = avatar_data_uri() if CONFIG.get("show_avatar") else None
     for theme in THEMES:
         (ASSETS / f"banner-{theme}.svg").write_text(banner(modules, groups, theme, avatar), encoding="utf-8")
+
+    for lang, label in CONFIG.get("more", {}).items():
+        for theme in THEMES:
+            (ASSETS / f"more-{lang}-{theme}.svg").write_text(more_button(label, theme), encoding="utf-8")
 
     parts = ["<!-- Automatisch erzeugt von build/build_readme.py – Texte und Gruppen stehen in build/config.json -->",
              picture("banner", f'{CONFIG["user"]} – {CONFIG["tagline"]}', "100%")]
