@@ -64,12 +64,10 @@
     "argas-swade-translation-german": {
       "order": 1,
       "title": "SWADE Core Rules",
-      "description": "Deutsche Übersetzung der SWADE Core Rules via Babele. Fan-Projekt mit Genehmigung von Ulisses Spiele.",
       "system": "SWADE · TRANSLATION"
     },
     "argas-swade-scifi-companion-german": {
       "order": 2,
-      "description": "Deutsche Übersetzung des SWADE Science Fiction Companion via Babele. Fan-Projekt mit Genehmigung von Ulisses Spiele.",
       "system": "SWADE · TRANSLATION"
     },
     "argas-dice-roller": {
@@ -78,5 +76,6 @@
         "swade": {}
       }
     }
-  }
+  },
+  "show_avatar": false
 }

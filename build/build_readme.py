@@ -236,13 +236,22 @@ def token(cx, cy, r, icon, accent, tint, icon_size):
 
 PAD = 8
 CARD_W, CARD_H = 424, 208
+# Anteil der Gruppenfarbe in Kachelfläche und Kachelrand
+TINT = {"light": (.07, .30), "dark": (.085, .34)}
+
+
+def mix(base, accent, share):
+    a, b = (int(base[i:i + 2], 16) for i in (1, 3, 5)), (int(accent[i:i + 2], 16) for i in (1, 3, 5))
+    return "#" + "".join(f"{round(x + (y - x) * share):02x}" for x, y in zip(a, b))
 
 
 def card(mod, group, theme):
     c = THEMES[theme]
     accent, tint = c[group["accent"]], c[group["accent"] + "_tint"]
     w, h, x0, y0 = CARD_W, CARD_H, PAD, PAD
-    out = [f'<rect x="{x0 + .5}" y="{y0 + .5}" width="{w - 1}" height="{h - 1}" rx="14" fill="{c["card"]}" stroke="{c["border"]}"/>']
+    fill_share, edge_share = TINT[theme]
+    out = [f'<rect x="{x0 + .5}" y="{y0 + .5}" width="{w - 1}" height="{h - 1}" rx="14" '
+           f'fill="{mix(c["card"], accent, fill_share)}" stroke="{mix(c["border"], accent, edge_share)}"/>']
     out.append(token(x0 + 48, y0 + 50, 26, mod["icon"], accent, tint, 27))
 
     tx, tw = x0 + 90, w - 90 - 24
@@ -265,7 +274,7 @@ def card(mod, group, theme):
             lx += SERIF.width(piece, 15.6)
 
     fy = y0 + h - 40
-    out.append(f'<path d="M{x0 + 24} {fy}H{x0 + w - 24}" stroke="{c["hair"]}"/>')
+    out.append(f'<path d="M{x0 + 24} {fy}H{x0 + w - 24}" stroke="{mix(c["hair"], accent, edge_share)}"/>')
     meta = []
     if mod["version"]:
         meta.append(f'v{mod["version"]}')
@@ -312,9 +321,8 @@ def banner(modules, groups, theme, avatar):
     ry = base + 70
     out.append(f'<path d="M{x0} {ry}H{x0 + w}" stroke="{c["ink"]}" stroke-width="3"/>')
     out.append(f'<path d="M{x0} {ry + 6.5}H{x0 + w}" stroke="{c["ink"]}"/>')
-    counts = [f'{len(members_of(modules, g)):02d} {g.get("short", g["label"]).upper()}'
-              for g in CONFIG["groups"]]
-    counts = [t for t in counts if not t.startswith("00")]
+    counts = [f'{len(members_of(modules, g))}× {g.get("short", g["label"]).upper()}'
+              for g in CONFIG["groups"] if members_of(modules, g)]
     out.append(f'<path fill="{c["muted"]}" d="{MONO.path("   ·   ".join(counts), 11, x0, ry + 30, 1.4)}"/>')
     out.append(f'<path fill="{c["muted"]}" d="{MONO.path("FOUNDRY VTT", 11, x0 + w, ry + 30, 1.4, "end")}"/>')
     return svg(BANNER_W, ry + 44, "".join(out), f'{first}-{second} – {CONFIG["tagline"]}')
@@ -325,7 +333,7 @@ def section(group, count, theme):
     accent = c[group["accent"]]
     x0, w = PAD, BANNER_W - 2 * PAD
     label = group["label"].upper()
-    top = 14
+    top = 30
     out = [f'<circle cx="{x0 + 6}" cy="{top + 22}" r="6" fill="{accent}"/>',
            f'<path fill="{c["ink"]}" d="{DISPLAY.path(label, 30, x0 + 22, top + 33, 1.2)}"/>']
     lx = x0 + 22 + DISPLAY.width(label, 30, 1.2)
@@ -334,7 +342,7 @@ def section(group, count, theme):
         out.append(f'<path fill="{accent}" d="{DISPLAY.path(qualifier, 30, lx + 9, top + 33, 1.2)}"/>')
         lx += 9 + DISPLAY.width(qualifier, 30, 1.2)
     lx += 18
-    num = f"{count:02d}"
+    num = f"{count} MOD" + ("S" if count != 1 else "")
     nw = MONO.width(num, 11, 1.4)
     out.append(f'<path d="M{lx:.1f} {top + 22.5}H{x0 + w - nw - 14:.1f}" stroke="{c["hair"]}"/>')
     out.append(f'<path fill="{c["muted"]}" d="{MONO.path(num, 11, x0 + w, top + 26.5, 1.4, "end")}"/>')
@@ -406,7 +414,7 @@ def main():
 
     shutil.rmtree(ASSETS, ignore_errors=True)
     (ASSETS / "cards").mkdir(parents=True)
-    avatar = avatar_data_uri()
+    avatar = avatar_data_uri() if CONFIG.get("show_avatar") else None
     for theme in THEMES:
         (ASSETS / f"banner-{theme}.svg").write_text(banner(modules, groups, theme, avatar), encoding="utf-8")
 

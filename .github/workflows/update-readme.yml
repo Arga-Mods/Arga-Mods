@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: update-readme
@@ -29,6 +30,11 @@ jobs:
       - run: python build/build_readme.py
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Keep schedule alive
+        # GitHub disables scheduled workflows after 60 days without repository activity.
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/update-readme.yml/enable"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Commit changes
         run: |
           git add -A README.md assets
