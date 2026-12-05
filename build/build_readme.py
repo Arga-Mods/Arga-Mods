@@ -221,9 +221,9 @@ def collect():
     return modules
 
 
-def svg(width, height, body, label):
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" '
-            f'role="img" aria-label="{html.escape(label, quote=True)}">{body}</svg>\n')
+def svg(width, height, body, label, x=0, y=0):
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x:g} {y:g} {width:g} {height:g}" width="{width:g}" '
+            f'height="{height:g}" role="img" aria-label="{html.escape(label, quote=True)}">{body}</svg>\n')
 
 
 def token(cx, cy, r, icon, accent, tint, icon_size):
@@ -306,7 +306,8 @@ def banner(modules, groups, theme, avatar):
         wx = x0 + 110
     out.append(f'<path fill="{c["ink"]}" d="{DISPLAY.path(first, size, wx, base, 1)}"/>')
     x = wx + DISPLAY.width(first, size, 1) + 15
-    out.append(f'<circle cx="{x + 9:.1f}" cy="{base - 44}" r="9" fill="{c["ember"]}"/>')
+    dot = x + 9
+    out.append(f'<circle cx="{dot:.1f}" cy="{base - 44}" r="9" fill="{c["ember"]}"/>')
     out.append(f'<path fill="{c["ink"]}" d="{DISPLAY.path(second, size, x + 33, base, 1)}"/>')
 
     shown = modules[:8]
@@ -325,7 +326,31 @@ def banner(modules, groups, theme, avatar):
               for g in CONFIG["groups"] if members_of(modules, g)]
     out.append(f'<path fill="{c["muted"]}" d="{MONO.path("   ·   ".join(counts), 11, x0, ry + 30, 1.4)}"/>')
     out.append(f'<path fill="{c["muted"]}" d="{MONO.path("FOUNDRY VTT", 11, x0 + w, ry + 30, 1.4, "end")}"/>')
-    return svg(BANNER_W, ry + 44, "".join(out), f'{first}-{second} – {CONFIG["tagline"]}')
+    return "".join(out), ry + 44, dot, base
+
+
+def banner_slices(modules, groups, avatar):
+    """Zerlegt den Kopf in Streifen, damit der Punkt der Wortmarke ein eigenes, verlinkbares Bild wird.
+
+    Ein README kennt keine Bildkarten und keine Links innerhalb eines Bildes. Die Schnitte liegen in leerer
+    Fläche, deshalb fällt ein Spalt zwischen den Teilen nicht auf. Liefert je Teil Name, Ausschnitt und Breite.
+    """
+    files = {}
+    for theme in THEMES:
+        body, height, dot, base = banner(modules, groups, theme, avatar)
+        label = f'{CONFIG["wordmark"][0]}-{CONFIG["wordmark"][1]} – {CONFIG["tagline"]}'
+        cut = base + 18
+        left, right = round(dot - 15), round(dot + 15)
+        parts = {"banner-left": (0, 0, left, cut), "banner-dot": (left, 0, right - left, cut),
+                 "banner-right": (right, 0, BANNER_W - right, cut), "banner-bottom": (0, cut, BANNER_W, height - cut)}
+        for name, (x, y, w, h) in parts.items():
+            files[f"{name}-{theme}.svg"] = svg(w, h, body, label, x, y)
+    pct = {name: w / BANNER_W * 100 for name, (x, y, w, h) in parts.items()}
+    # Die Summe einer Zeile bleibt knapp unter 100 %, sonst rutscht der rechte Teil durch Rundung in die nächste Zeile.
+    widths = {name: f"{v:.3f}%" for name, v in pct.items()}
+    widths["banner-right"] = f'{100 - pct["banner-left"] - pct["banner-dot"] - 0.01:.3f}%'
+    widths["banner-bottom"] = "100%"
+    return files, widths
 
 
 def section(group, count, theme):
@@ -415,6 +440,17 @@ def members_of(modules, group):
     return sorted(found, key=lambda m: (m["order"], m["title"].lower()))
 
 
+def banner_html(widths):
+    alt = f'{CONFIG["user"]} – {CONFIG["tagline"]}'
+    dot = picture("banner-dot", "·", widths["banner-dot"])
+    if CONFIG.get("banner_link"):
+        dot = f'<a href="{CONFIG["banner_link"]}">{dot}</a>'
+    # Ohne Leerraum zwischen den Teilen, sonst bricht die obere Zeile um.
+    return ("<p>" + picture("banner-left", alt, widths["banner-left"]) + dot
+            + picture("banner-right", "", widths["banner-right"]) + "<br>"
+            + picture("banner-bottom", "", widths["banner-bottom"]) + "</p>")
+
+
 def full_label(group):
     return f'{group["label"]} ({group["qualifier"]})' if group.get("qualifier") else group["label"]
 
@@ -433,15 +469,16 @@ def main():
     shutil.rmtree(ASSETS, ignore_errors=True)
     (ASSETS / "cards").mkdir(parents=True)
     avatar = avatar_data_uri() if CONFIG.get("show_avatar") else None
-    for theme in THEMES:
-        (ASSETS / f"banner-{theme}.svg").write_text(banner(modules, groups, theme, avatar), encoding="utf-8")
+    slices, widths = banner_slices(modules, groups, avatar)
+    for name, content in slices.items():
+        (ASSETS / name).write_text(content, encoding="utf-8")
 
     for lang, label in CONFIG.get("more", {}).items():
         for theme in THEMES:
             (ASSETS / f"more-{lang}-{theme}.svg").write_text(more_button(label, theme), encoding="utf-8")
 
     parts = ["<!-- Automatisch erzeugt von build/build_readme.py – Texte und Gruppen stehen in build/config.json -->",
-             picture("banner", f'{CONFIG["user"]} – {CONFIG["tagline"]}', "100%")]
+             banner_html(widths)]
     for group in CONFIG["groups"]:
         members = members_of(modules, group)
         if not members:

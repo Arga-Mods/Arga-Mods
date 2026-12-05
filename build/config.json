@@ -5,6 +5,7 @@
     "MODS"
   ],
   "tagline": "Modules & German translations for Foundry Virtual Tabletop",
+  "banner_link": "https://github.com/Arga-Mods/status",
   "exclude": [
     "Arga-Mods",
     ".github",
